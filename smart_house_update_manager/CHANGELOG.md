@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.14 — 2026-12-03
+
+- Adiciona no painel Ingress um atalho para o Marketplace global do Home Assistant.
+- Explica que o aceite do aviso HACS é único por instância e continua sendo uma ação explícita do operador.
+
 ## 0.1.13 — 2026-12-03
 
 - Trata o aviso pendente do Marketplace HACS como bloqueio do item HACS, não da fila inteira.
