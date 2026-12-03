@@ -241,13 +241,19 @@ class Manager:
             self.journal.log(run["run_id"], "RECOVERY", "tentativas esgotadas; lock liberado")
             return
         attempt = recovery["attempts"] + 1
+        is_hacs = operation.get("update", {}).get("category") == "HACS_SOFTWARE"
+        delay = config["retry_interval_minutes"] * 60 if is_hacs else (
+            0 if attempt == 1 else config["retry_interval_minutes"] * 60)
         recovery.update(attempts=attempt,
-                        next_at=self.clock() if attempt == 1 else
-                        self.clock() + config["retry_interval_minutes"] * 60,
+                        next_at=self.clock() + delay,
+                        retry_pending=True,
                         last_retry_at=stamp(), last_retry_reason=reason)
         run["operation"] = None
         run["abort"] = False
-        run["status"] = "running"
+        # Keep the durable run blocked while the cooldown is active. Without
+        # this state, the next scheduler tick dispatches the same HACS POST
+        # immediately and the configured recovery interval is bypassed.
+        run["status"] = "blocked"
         if operation.get("kind") == "backup":
             run["backup_status"] = "not_needed"
             run["current_step"] = "backup_gate"
@@ -261,6 +267,15 @@ class Manager:
     async def reconcile_blocked(self, run):
         operation = run.get("operation")
         if not operation:
+            recovery = run.setdefault("recovery", {})
+            if recovery.get("retry_pending"):
+                if self.clock() < recovery.get("next_at", 0):
+                    self.state.save(run)
+                    return
+                recovery.pop("retry_pending", None)
+                run["status"] = "running"
+                self.state.save(run)
+                return
             try:
                 if await self.safe():
                     run["errors"].append("execução bloqueada sem operação; lock liberado para nova janela")

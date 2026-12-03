@@ -87,8 +87,10 @@ O timeout não cancela uma operação que pode continuar no Supervisor.
 
 Quando um job ainda está ativo, o App aguarda e registra a próxima verificação. Quando
 o job desaparece ou termina sem instalar a versão alvo, o App só prepara uma nova tentativa
-depois de confirmar que não há atividade crítica. A primeira recuperação é imediata; as
-seguintes usam `recovery.retry_interval_minutes`. Após `recovery.max_attempts`, a execução
+depois de confirmar que não há atividade crítica. Para HACS, toda nova tentativa respeita
+`recovery.retry_interval_minutes`; a execução permanece bloqueada durante o cooldown para
+impedir POSTs repetidos no mesmo instante. As demais recuperações podem fazer a primeira
+tentativa imediatamente e usam o intervalo configurado nas seguintes. Após `recovery.max_attempts`, a execução
 é marcada como falha e o lock é liberado para a próxima janela de manutenção. Um POST sem
 confirmação nunca é repetido cegamente; ele permanece limitado à reconciliação segura.
 

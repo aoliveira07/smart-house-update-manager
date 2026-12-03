@@ -55,6 +55,23 @@ async def test_hacs_uncertain_response_retries_only_after_no_active_work_is_prov
     assert any("nova tentativa segura" in event["message"] for event in env.state.events())
 
 
+async def test_hacs_safe_retry_honors_recovery_interval(env):
+    add_update(env, "HACS_SOFTWARE")
+    env.ha.entities[0]["attributes"]["in_progress"] = False
+    env.ha.hacs_uncertain_without_mutation = True
+    env.m.config["recovery"]["retry_interval_minutes"] = 5
+    await env.m.start()
+    await pump(env, 20)
+    assert len(env.ha.install_timeouts) == 1
+    assert env.state.active()["status"] == "blocked"
+    assert env.state.active()["recovery"]["retry_pending"] is True
+
+    env.now[0] += 301
+    await pump(env, 20)
+    assert len(env.ha.install_timeouts) == 2
+    assert env.state.history()[0]["status"] == "success"
+
+
 async def test_hacs_uncertain_response_without_idle_flag_fails_closed(env):
     add_update(env, "HACS_SOFTWARE")
     env.ha.hacs_uncertain_without_mutation = True

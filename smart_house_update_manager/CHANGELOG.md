@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9 — 2026-12-03
+
+- Corrige a recuperação HACS para respeitar o intervalo configurado entre
+  tentativas; a execução permanece bloqueada durante o cooldown e não dispara
+  POSTs repetidos no mesmo instante após uma resposta perdida.
+- Adiciona regressão que comprova o cooldown antes de uma nova tentativa segura.
+
 ## 0.1.8 — 2026-12-03
 
 - Aceita respostas 2xx vazias do serviço REST do Home Assistant; a conclusão
