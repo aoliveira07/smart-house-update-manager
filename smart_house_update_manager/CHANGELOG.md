@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.13 — 2026-12-03
+
+- Trata o aviso pendente do Marketplace HACS como bloqueio do item HACS, não da fila inteira.
+- Continua Core, OS e Apps independentes com fail-closed para o item HACS impedido.
+- Finaliza a execução como `deferred` quando somente itens HACS aguardam intervenção explícita.
+
 ## 0.1.12 — 2026-12-03
 
 - Identifica a recusa do HACS causada pelo aviso pendente do Marketplace,

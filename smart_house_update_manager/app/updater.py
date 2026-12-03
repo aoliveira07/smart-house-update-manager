@@ -55,7 +55,7 @@ class Manager:
                    "current_step": "discovery", "dry_run": dry or self.config["dry_run"],
                    "source": "dry_run" if dry else source, "timezone": timezone,
                    "options": copy.deepcopy(self.config), "updates_detected": [],
-                   "updates_completed": [], "updates_failed": [], "errors": [],
+                   "updates_completed": [], "updates_failed": [], "updates_deferred": [], "errors": [],
                    "backup_status": "not_needed", "backup_job_id": None,
                    "core_target": None, "os_target": None, "os_reboot_required": False,
                    "operation": None, "index": 0, "scheduled_date": scheduled_date}
@@ -367,16 +367,31 @@ class Manager:
         planned = {(u["id"], u.get("target")) for u in run.get("queue", []) if u.get("selected")}
         pending = [u for u in remaining if u.get("selected") and
                    (u.get("id"), u.get("target")) in planned]
-        run["post_validation"] = {"pending": copy.deepcopy(pending), "checked_at": stamp()}
+        deferred = {
+            (item.get("id"), item.get("target"))
+            for item in run.get("updates_deferred", [])
+        }
+        unjustified = [item for item in pending
+                       if (item.get("id"), item.get("target")) not in deferred]
+        deferred_pending = [item for item in pending
+                            if (item.get("id"), item.get("target")) in deferred]
+        run["post_validation"] = {
+            "pending": copy.deepcopy(pending),
+            "deferred": copy.deepcopy(deferred_pending),
+            "checked_at": stamp(),
+        }
         self.journal.log(run["run_id"], "VALIDATION",
-                         "pending updates remain" if pending else "all planned updates cleared")
+                         "pending updates remain" if unjustified else
+                         ("deferred updates remain" if deferred_pending else "all planned updates cleared"))
         self.state.save(run)
-        if pending:
+        if unjustified:
             reason = "update selecionado continua pendente após a validação pós-update"
             run["errors"].append(reason)
             await self.finish(run, "failed")
             return False
-        return True
+        if deferred_pending:
+            return "deferred"
+        return "success"
 
     def dispatch(self, run, kind, request, **fields):
         timeout = run["options"]["backup"]["timeout_minutes"] if kind == "backup" else run["options"]["update_timeout_minutes"]
@@ -446,8 +461,9 @@ class Manager:
                         return
                     run.pop("idle_wait_started", None)
                     if run["index"] >= len(run["queue"]):
-                        if await self.finalize_run(run):
-                            await self.finish(run, "success")
+                        result = await self.finalize_run(run)
+                        if result:
+                            await self.finish(run, result)
                         return
                     update = run["queue"][run["index"]]
                     category = update["category"]
@@ -509,10 +525,21 @@ class Manager:
                         is_hacs_marketplace_warning(exc)):
                     reason = ("HACS exige leitura e aceitação do aviso do Marketplace no Home Assistant; "
                               "nenhuma nova tentativa automática será enviada")
-                    run["updates_failed"].append({**op["update"], "result": "deferred", "reason": reason})
+                    deferred = {**op["update"], "result": "deferred", "reason": reason}
+                    run["updates_failed"].append(deferred)
+                    run.setdefault("updates_deferred", []).append(deferred)
                     run["hacs_blocker"] = {"type": "marketplace_warning", "update_id": op["update"]["id"]}
+                    run["deferred_reason"] = reason
                     self.journal.log(run["run_id"], "HACS_SOFTWARE", reason)
-                    await self.defer(run, reason)
+                    # A Marketplace warning is a safe, per-item precondition
+                    # failure. Keep the HACS item pending for a later window,
+                    # but do not prevent independent updates in this run.
+                    run["index"] += 1
+                    run["operation"] = None
+                    run["current_step"] = "updates"
+                    self.state.save(run)
+                    self.journal.log(run["run_id"], "HACS_SOFTWARE",
+                                     "deferred item; continuing with remaining updates")
                     return
                 if exc.uncertain:
                     self.state.save(run)

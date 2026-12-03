@@ -85,6 +85,21 @@ async def test_hacs_marketplace_warning_defers_without_retry(env):
     assert "Marketplace" in run["deferred_reason"]
 
 
+async def test_hacs_marketplace_warning_does_not_block_other_updates(env):
+    add_update(env, "HACS_SOFTWARE")
+    add_update(env, "CORE")
+    env.ha.hacs_marketplace_warning = True
+    await env.m.start()
+    await pump(env, 30)
+    run = env.state.history()[0]
+    assert run["status"] == "deferred"
+    assert [u["category"] for u in run["updates_completed"]] == ["CORE"]
+    assert [u["category"] for u in run["updates_deferred"]] == ["HACS_SOFTWARE"]
+    assert len(env.ha.install_timeouts) == 1
+    assert len(env.sup.posts("/core/update")) == 1
+    assert env.state.active() is None
+
+
 async def test_hacs_uncertain_response_without_idle_flag_fails_closed(env):
     add_update(env, "HACS_SOFTWARE")
     env.ha.hacs_uncertain_without_mutation = True
