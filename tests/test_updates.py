@@ -72,6 +72,19 @@ async def test_hacs_safe_retry_honors_recovery_interval(env):
     assert env.state.history()[0]["status"] == "success"
 
 
+async def test_hacs_marketplace_warning_defers_without_retry(env):
+    add_update(env, "HACS_SOFTWARE")
+    env.ha.hacs_marketplace_warning = True
+    await env.m.start()
+    await pump(env, 20)
+    run = env.state.history()[0]
+    assert run["status"] == "deferred"
+    assert env.state.active() is None
+    assert len(env.ha.install_timeouts) == 1
+    assert run["hacs_blocker"]["type"] == "marketplace_warning"
+    assert "Marketplace" in run["deferred_reason"]
+
+
 async def test_hacs_uncertain_response_without_idle_flag_fails_closed(env):
     add_update(env, "HACS_SOFTWARE")
     env.ha.hacs_uncertain_without_mutation = True

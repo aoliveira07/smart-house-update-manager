@@ -11,6 +11,7 @@ import uuid
 from .backup import poll_backup
 from .discovery import discover
 from .health import health, validate_update
+from .homeassistant import is_hacs_marketplace_warning
 from .journal import Journal, stamp
 from .state import Busy
 from .supervisor import APIError, active_jobs, job_complete, segment
@@ -504,6 +505,15 @@ class Manager:
             try:
                 response = task.result()
             except APIError as exc:
+                if (op.get("update", {}).get("category") == "HACS_SOFTWARE" and
+                        is_hacs_marketplace_warning(exc)):
+                    reason = ("HACS exige leitura e aceitação do aviso do Marketplace no Home Assistant; "
+                              "nenhuma nova tentativa automática será enviada")
+                    run["updates_failed"].append({**op["update"], "result": "deferred", "reason": reason})
+                    run["hacs_blocker"] = {"type": "marketplace_warning", "update_id": op["update"]["id"]}
+                    self.journal.log(run["run_id"], "HACS_SOFTWARE", reason)
+                    await self.defer(run, reason)
+                    return
                 if exc.uncertain:
                     self.state.save(run)
                     await self.block(run, "resposta perdida; não repetir POST")

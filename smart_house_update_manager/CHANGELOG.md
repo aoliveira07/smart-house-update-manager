@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 — 2026-12-03
+
+- Identifica a recusa do HACS causada pelo aviso pendente do Marketplace,
+  preserva a causa nos eventos e adia a execução sem repetir instalações.
+- Mantém a aceitação do aviso como intervenção explícita no Home Assistant.
+
 ## 0.1.11 — 2026-12-03
 
 - Reabre a próxima ocorrência quando o operador altera explicitamente o horário

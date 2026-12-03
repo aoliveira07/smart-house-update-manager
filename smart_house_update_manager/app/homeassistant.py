@@ -13,9 +13,14 @@ class HomeAssistant:
             async with self.session.request(method, self.base + "/api/" + path, json=body,
                     headers={"Authorization": f"Bearer {self.token}"},
                     timeout=aiohttp.ClientTimeout(total=timeout)) as response:
-                if response.status >= 400:
-                    raise APIError(response.status, method == "POST" and response.status >= 500)
                 raw = await response.text()
+                if response.status >= 400:
+                    detail = raw[:4000]
+                    try:
+                        detail = json.loads(raw)
+                    except (TypeError, ValueError):
+                        pass
+                    raise APIError(response.status, method == "POST" and response.status >= 500, detail)
                 # Home Assistant services commonly return 200/204 with an
                 # empty body. The mutation is accepted; completion is still
                 # proven later by validate_update().
@@ -61,3 +66,13 @@ class HomeAssistant:
     async def notify(self, ident, message):
         await self.request("POST", "services/persistent_notification/create", {
             "notification_id": "shum_" + ident, "title": "Smart House Update Manager", "message": message})
+
+
+def is_hacs_marketplace_warning(error):
+    """Identify HACS's one-time Marketplace warning gate without guessing."""
+    detail = getattr(error, "detail", None)
+    if isinstance(detail, (dict, list)):
+        detail = json.dumps(detail, ensure_ascii=False)
+    text = str(detail or "").lower()
+    return "marketplace" in text and "warning" in text and (
+        "read" in text or "accept" in text or "aceit" in text)

@@ -5,10 +5,13 @@ import aiohttp
 
 
 class APIError(RuntimeError):
-    def __init__(self, status=0, uncertain=False):
+    def __init__(self, status=0, uncertain=False, detail=None):
         super().__init__(f"API indisponível ou requisição recusada (HTTP {status})")
         self.status = status
         self.uncertain = uncertain
+        # Preserve response detail for local classification without exposing it
+        # through the exception text, which may contain external data.
+        self.detail = detail
 
 
 def segment(value):
