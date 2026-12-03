@@ -40,9 +40,18 @@ def create_app(manager, reboot, zone):
         history = manager.state.history()
         active = manager.state.active()
         last = history[0] if history else None
+        try:
+            marketplace = {"available": True, **(await manager.ha.marketplace_info())}
+        except APIError:
+            marketplace = {
+                "available": False,
+                "warning_accepted": None,
+                "message": "Não foi possível consultar o estado do Marketplace",
+            }
         return web.json_response({"csrf": csrf, "active": manager.state.active(),
             "config": manager.config, "timezone": zone(), "history": history,
             "events": manager.state.events(), "reboot": manager.state.get("reboot", {}),
+            "marketplace": marketplace,
             "reboot_history": manager.state.get("reboot_history", []),
             "notifications_pending": len(manager.state.get("notifications", {})),
             "last_maintenance": {"status": last.get("status"), "finished_at": last.get("finished_at"),

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15 — 2026-12-03
+
+- Consulta `marketplace/info` e `auth/current_user` para mostrar o estado real do aviso para o usuário do canal do SHUM, sem expor tokens.
+- Trata o aceite do Marketplace como uma pré-condição por usuário: só adia o item HACS quando o Home Assistant confirma `warning_accepted=false` para essa identidade.
+- Mantém o aceite como ação explícita do operador e deixa claro no Ingress por que o aceite feito pelo admin pode não liberar o usuário de serviço do App.
+
 ## 0.1.14 — 2026-12-03
 
 - Adiciona no painel Ingress um atalho para o Marketplace global do Home Assistant.

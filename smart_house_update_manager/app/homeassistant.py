@@ -53,6 +53,39 @@ class HomeAssistant:
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError):
             raise APIError() from None
 
+    async def websocket_command(self, command, timeout=30):
+        """Run a read-only Home Assistant WebSocket command with the app token."""
+        try:
+            async with asyncio.timeout(timeout):
+                async with self.session.ws_connect(self.base + "/websocket") as ws:
+                    if (await ws.receive_json()).get("type") != "auth_required":
+                        raise APIError()
+                    await ws.send_json({"type": "auth", "access_token": self.token})
+                    if (await ws.receive_json()).get("type") != "auth_ok":
+                        raise APIError(401)
+                    await ws.send_json({"id": 1, "type": command})
+                    result = await ws.receive_json()
+                    if result.get("type") != "result" or result.get("id") != 1:
+                        raise APIError()
+                    if not result.get("success"):
+                        raise APIError(400, False, result.get("error"))
+                    return result.get("result") or {}
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError):
+            raise APIError() from None
+
+    async def marketplace_info(self):
+        """Return the Marketplace gate for the identity used by this App."""
+        info = await self.websocket_command("marketplace/info")
+        user = await self.websocket_command("auth/current_user")
+        return {
+            "warning_accepted": info.get("warning_accepted"),
+            "version": info.get("version"),
+            # Never return the user id or token to the Ingress UI.
+            "user_name": user.get("name"),
+            "is_admin": user.get("is_admin"),
+            "is_owner": user.get("is_owner"),
+        }
+
     async def install(self, update, timeout):
         entity = await self.entity(update["id"])
         attrs = entity.get("attributes", {})

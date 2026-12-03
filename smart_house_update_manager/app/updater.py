@@ -113,6 +113,41 @@ class Manager:
         self.state.save(run)
         return False
 
+    async def marketplace_gate(self, run, update):
+        """Read the Marketplace gate before sending a HACS update request."""
+        if update.get("category") != "HACS_SOFTWARE":
+            return True
+        try:
+            info = await self.ha.marketplace_info()
+        except (APIError, AttributeError):
+            # Older Home Assistant versions or an unavailable read-only
+            # diagnostic must not be treated as proof of a pending warning.
+            return True
+        run["marketplace"] = copy.deepcopy(info)
+        if info.get("warning_accepted") is not False:
+            return True
+        user = info.get("user_name") or "usuário do canal de automação"
+        reason = ("Marketplace não aceitou o aviso para o usuário do SHUM "
+                  f"({user}); o aceite é por usuário e o App não o aceita automaticamente")
+        deferred = {**update, "result": "deferred", "reason": reason}
+        run["updates_failed"].append(deferred)
+        run.setdefault("updates_deferred", []).append(deferred)
+        run["hacs_blocker"] = {
+            "type": "marketplace_warning",
+            "update_id": update["id"],
+            "user_name": info.get("user_name"),
+            "warning_accepted": False,
+        }
+        run["deferred_reason"] = reason
+        self.journal.log(run["run_id"], "HACS_SOFTWARE", reason)
+        run["index"] += 1
+        run["operation"] = None
+        run["current_step"] = "updates"
+        self.state.save(run)
+        self.journal.log(run["run_id"], "HACS_SOFTWARE",
+                         "deferred item; continuing with remaining updates")
+        return False
+
     def recovery_config(self, run):
         values = run.get("options", {}).get("recovery", {})
         return {"retry_interval_minutes": values.get("retry_interval_minutes", 5),
@@ -482,6 +517,8 @@ class Manager:
                             run["errors"].append("versão disponível do App mudou após o plano; executar nova descoberta")
                             await self.finish(run, "failed")
                             return
+                    if not await self.marketplace_gate(run, update):
+                        return
                     async def request():
                         if category == "APP":
                             return await self.sup.post("/store/addons/" + segment(update["id"]) + "/update",

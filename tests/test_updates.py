@@ -74,28 +74,29 @@ async def test_hacs_safe_retry_honors_recovery_interval(env):
 
 async def test_hacs_marketplace_warning_defers_without_retry(env):
     add_update(env, "HACS_SOFTWARE")
-    env.ha.hacs_marketplace_warning = True
+    env.ha.marketplace_warning_accepted = False
     await env.m.start()
     await pump(env, 20)
     run = env.state.history()[0]
     assert run["status"] == "deferred"
     assert env.state.active() is None
-    assert len(env.ha.install_timeouts) == 1
+    assert len(env.ha.install_timeouts) == 0
     assert run["hacs_blocker"]["type"] == "marketplace_warning"
     assert "Marketplace" in run["deferred_reason"]
+    assert run["hacs_blocker"]["user_name"] == "Supervisor"
 
 
 async def test_hacs_marketplace_warning_does_not_block_other_updates(env):
     add_update(env, "HACS_SOFTWARE")
     add_update(env, "CORE")
-    env.ha.hacs_marketplace_warning = True
+    env.ha.marketplace_warning_accepted = False
     await env.m.start()
     await pump(env, 30)
     run = env.state.history()[0]
     assert run["status"] == "deferred"
     assert [u["category"] for u in run["updates_completed"]] == ["CORE"]
     assert [u["category"] for u in run["updates_deferred"]] == ["HACS_SOFTWARE"]
-    assert len(env.ha.install_timeouts) == 1
+    assert len(env.ha.install_timeouts) == 0
     assert len(env.sup.posts("/core/update")) == 1
     assert env.state.active() is None
 

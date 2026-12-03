@@ -8,4 +8,4 @@ def test_ingress_exposes_global_marketplace_link_without_auto_acceptance():
     html = (ROOT / "smart_house_update_manager" / "templates" / "index.html").read_text(encoding="utf-8")
     assert 'href="/marketplace"' in html
     assert 'target="_top"' in html
-    assert "não aceita esse aviso automaticamente" in html
+    assert "não aceita o aviso automaticamente" in html

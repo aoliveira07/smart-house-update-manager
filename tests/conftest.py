@@ -83,6 +83,7 @@ class FakeHA:
         self.hacs_uncertain = False
         self.hacs_uncertain_without_mutation = False
         self.hacs_marketplace_warning = False
+        self.marketplace_warning_accepted = True
         self.online = True
 
     async def request(self, method, path, body=None, timeout=30):
@@ -100,6 +101,15 @@ class FakeHA:
 
     async def entity(self, ident):
         return copy.deepcopy(next(e for e in self.entities if e["entity_id"] == ident))
+
+    async def marketplace_info(self):
+        return {
+            "warning_accepted": self.marketplace_warning_accepted,
+            "version": "2026.12.0",
+            "user_name": "Supervisor",
+            "is_admin": True,
+            "is_owner": False,
+        }
 
     async def install(self, update, timeout):
         self.calls.append(("install", update["id"]))

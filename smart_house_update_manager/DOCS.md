@@ -68,6 +68,11 @@ aborta a descoberta; nomes parecidos com HACS não são usados como prova. A ent
 precisa expor a capacidade INSTALL.
 Não há suporte universal a integrações sem entidade update ou sem ação install.
 
+No Home Assistant 2026.11+, o Marketplace registra o aviso de comunidade por usuário.
+Antes de enviar `update.install`, o App consulta `marketplace/info` com a identidade
+do próprio canal e só adia o item quando `warning_accepted` é explicitamente `false`.
+O App não chama `marketplace/warning/accept` automaticamente.
+
 ## Execução e retomada
 
 SQLite em `/data/state.sqlite3` mantém execuções, opções utilizadas por cada execução,
