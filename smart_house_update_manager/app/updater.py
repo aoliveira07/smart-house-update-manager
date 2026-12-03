@@ -117,6 +117,23 @@ class Manager:
         return {"retry_interval_minutes": values.get("retry_interval_minutes", 5),
                 "max_attempts": values.get("max_attempts", 3)}
 
+    def pending_updates(self, run):
+        """Return selected updates still pending, including failed runs."""
+        if not run:
+            return []
+        post_validation = run.get("post_validation") or {}
+        if "pending" in post_validation:
+            return copy.deepcopy(post_validation.get("pending") or [])
+        completed = {
+            (item.get("id"), item.get("target"))
+            for item in run.get("updates_completed", [])
+        }
+        return [
+            copy.deepcopy(item)
+            for item in run.get("updates_detected", [])
+            if item.get("selected") and (item.get("id"), item.get("target")) not in completed
+        ]
+
     def recovery_wait(self, run, reason):
         recovery = run.setdefault("recovery", {"attempts": 0})
         recovery.setdefault("attempts", 0)
@@ -178,7 +195,9 @@ class Manager:
             entity.get("state") == "on"
             and attrs.get("latest_version") == update.get("target")
             and attrs.get("installed_version") != update.get("target")
-            and attrs.get("in_progress") is not True
+            # Missing is not proof that an external HACS operation is idle.
+            # Retry only when Home Assistant explicitly reports false.
+            and attrs.get("in_progress") is False
         )
 
     async def complete_operation(self, run, operation, reconciled=False):

@@ -48,7 +48,7 @@ def create_app(manager, reboot, zone):
             "last_maintenance": {"status": last.get("status"), "finished_at": last.get("finished_at"),
                                  "source": last.get("source"), "reason": (last.get("errors") or [None])[-1]}
                 if last else None,
-            "eligible_pending": (active or last or {}).get("post_validation", {}).get("pending", []),
+            "eligible_pending": manager.pending_updates(active or last),
             "next_maintenance": next_time(now, manager.config["maintenance_time"], manager.state.get("maintenance_date")),
             "next_reboot": next_time(now, manager.config["daily_host_reboot"]["time"], manager.state.get("reboot_date"))})
 

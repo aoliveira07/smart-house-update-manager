@@ -1,4 +1,5 @@
 import asyncio
+import json
 import aiohttp
 from .supervisor import APIError, segment
 
@@ -14,7 +15,13 @@ class HomeAssistant:
                     timeout=aiohttp.ClientTimeout(total=timeout)) as response:
                 if response.status >= 400:
                     raise APIError(response.status, method == "POST" and response.status >= 500)
-                return await response.json()
+                raw = await response.text()
+                # Home Assistant services commonly return 200/204 with an
+                # empty body. The mutation is accepted; completion is still
+                # proven later by validate_update().
+                if not raw.strip() and method == "POST":
+                    return {}
+                return json.loads(raw)
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             raise APIError(0, method == "POST") from None
 

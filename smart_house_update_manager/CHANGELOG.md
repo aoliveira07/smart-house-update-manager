@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.8 — 2026-12-03
+
+- Aceita respostas 2xx vazias do serviço REST do Home Assistant; a conclusão
+  continua condicionada à validação posterior da entidade.
+- Só repete HACS quando `in_progress` é explicitamente `false`; ausência do
+  campo permanece fail-closed para evitar POST duplicado.
+- O painel passa a mostrar as pendências descobertas mesmo quando a execução
+  falha durante a recuperação, antes da validação pós-update.
+
 ## 0.1.7 — 2026-12-03
 
 - Corrige a recuperação de updates HACS quando o POST perde a resposta sem deixar
