@@ -42,6 +42,18 @@ async def test_hacs_uncertain_timeout_reconciles_staged_target_without_retry(env
     assert any(event["phase"] == "RECOVERY" for event in env.state.events())
 
 
+async def test_hacs_uncertain_response_retries_only_after_no_active_work_is_proven(env):
+    add_update(env, "HACS_SOFTWARE")
+    env.ha.hacs_uncertain_without_mutation = True
+    env.m.config["recovery"]["retry_interval_minutes"] = 0
+    await env.m.start()
+    await pump(env, 20)
+    run = env.state.history()[0]
+    assert run["status"] == "success"
+    assert len(env.ha.install_timeouts) == 2
+    assert any("nova tentativa segura" in event["message"] for event in env.state.events())
+
+
 @pytest.mark.parametrize("category,path", [("CORE", "/core/update"), ("APP", "/store/addons/test_app/update"), ("OS", "/os/update")])
 async def test_update_failure(env, category, path):
     add_update(env, category)

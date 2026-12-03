@@ -161,6 +161,26 @@ class Manager:
         update = operation.get("update")
         return bool(update and await validate_update(self.sup, self.ha, update))
 
+    async def hacs_retry_safe(self, update):
+        """Prove that a lost HACS call did not leave an update in flight.
+
+        HACS updates do not create a Supervisor job.  After an uncertain HTTP
+        response, retry only when the entity still advertises the same target,
+        still reports the old installed version, and explicitly reports no
+        active work.  If any of those facts cannot be established, recovery
+        remains fail-closed.
+        """
+        if update.get("category") != "HACS_SOFTWARE":
+            return False
+        entity = await self.ha.entity(update["id"])
+        attrs = entity.get("attributes", {})
+        return (
+            entity.get("state") == "on"
+            and attrs.get("latest_version") == update.get("target")
+            and attrs.get("installed_version") != update.get("target")
+            and attrs.get("in_progress") is not True
+        )
+
     async def complete_operation(self, run, operation, reconciled=False):
         if not await self.safe():
             return False
@@ -261,6 +281,12 @@ class Manager:
             return
         if not operation.get("accepted") and not operation.get("job_id"):
             try:
+                if await self.hacs_retry_safe(operation.get("update", {})):
+                    await self.retry_blocked(
+                        run, operation,
+                        "HACS sem operação ativa; nova tentativa segura preparada",
+                    )
+                    return
                 if await self.safe():
                     recovery = run.setdefault("recovery", {"attempts": 0})
                     recovery.setdefault("attempts", 0)

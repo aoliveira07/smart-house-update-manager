@@ -81,6 +81,7 @@ class FakeHA:
         self.install_timeouts = []
         self.stage_hacs = False
         self.hacs_uncertain = False
+        self.hacs_uncertain_without_mutation = False
         self.online = True
 
     async def request(self, method, path, body=None, timeout=30):
@@ -103,6 +104,9 @@ class FakeHA:
         self.calls.append(("install", update["id"]))
         self.install_timeouts.append(timeout)
         entity = next(e for e in self.entities if e["entity_id"] == update["id"])
+        if self.hacs_uncertain_without_mutation:
+            self.hacs_uncertain_without_mutation = False
+            raise APIError(0, True)
         entity["attributes"]["installed_version"] = update["target"]
         if self.stage_hacs:
             entity["state"] = "on"

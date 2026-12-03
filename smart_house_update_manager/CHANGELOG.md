@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.7 — 2026-12-03
+
+- Corrige a recuperação de updates HACS quando o POST perde a resposta sem deixar
+  uma operação ativa: a nova tentativa só é preparada após confirmar entidade on,
+  versão alvo ainda disponível, versão instalada antiga e `in_progress` ausente.
+- Mantém fail-closed quando a operação externa continua incerta e adiciona teste
+  de regressão para resposta perdida sem mutação.
+
 ## 0.1.6 — 2026-11-22
 
 - Corrige a classificação de entidades de software HACS que expõem o contrato de update (`auto_update`, versões e release GitHub), mas não informam `platform=hacs` ou `device_class=software` no registro.
