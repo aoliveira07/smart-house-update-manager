@@ -4,7 +4,7 @@ from pathlib import Path
 from aiohttp import web
 from .config import validate
 from .discovery import discover
-from .scheduler import local_now, next_time
+from .scheduler import local_now, next_time, reschedule_date
 from .state import Busy
 from .supervisor import APIError
 
@@ -79,9 +79,17 @@ def create_app(manager, reboot, zone):
         async with manager.mutex:
             if manager.state.active() or manager.state.get("reboot", {}).get("status") in ("waiting", "requested"):
                 raise Busy("Aguarde a execução atual antes de alterar configurações")
+            previous = manager.config
+            maintenance_date = reschedule_date(
+                previous["maintenance_time"], new["maintenance_time"],
+                manager.state.get("maintenance_date"))
+            reboot_date = reschedule_date(
+                previous["daily_host_reboot"]["time"], new["daily_host_reboot"]["time"],
+                manager.state.get("reboot_date"))
             # Persist in Supervisor, so its options editor and this panel cannot diverge.
             await manager.sup.post("/addons/self/options", {"options": new})
             manager.config = new
+            manager.state.put_many({"maintenance_date": maintenance_date, "reboot_date": reboot_date})
         return web.json_response({"saved": True})
 
     app.router.add_get("/", index)

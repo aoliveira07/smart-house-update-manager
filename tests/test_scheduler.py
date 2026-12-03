@@ -1,6 +1,6 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from app.scheduler import bootstrap_date, due, next_time
+from app.scheduler import bootstrap_date, due, next_time, reschedule_date
 
 
 def test_once_per_local_day():
@@ -28,3 +28,8 @@ def test_first_start_before_slot_keeps_today_due():
     now = datetime(2026, 9, 12, 3, 30, tzinfo=ZoneInfo("America/Sao_Paulo"))
     assert bootstrap_date(now, "04:00", None) is None
     assert due(now.replace(hour=4), "04:00", None)
+
+
+def test_explicit_time_change_reopens_the_schedule():
+    assert reschedule_date("09:00", "10:00", "2026-12-03") is None
+    assert reschedule_date("10:00", "10:00", "2026-12-03") == "2026-12-03"

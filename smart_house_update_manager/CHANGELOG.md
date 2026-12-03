@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 — 2026-12-03
+
+- Reabre a próxima ocorrência quando o operador altera explicitamente o horário
+  de manutenção ou reboot, permitindo testar a nova janela sem esperar o dia
+  seguinte.
+
 ## 0.1.10 — 2026-12-03
 
 - Alinha a versão exibida no painel Ingress, no manifesto, na imagem Docker e
