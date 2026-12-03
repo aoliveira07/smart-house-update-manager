@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10 — 2026-12-03
+
+- Alinha a versão exibida no painel Ingress, no manifesto, na imagem Docker e
+  no código para evitar que uma instalação atualizada continue identificada
+  como uma versão anterior.
+
 ## 0.1.9 — 2026-12-03
 
 - Corrige a recuperação HACS para respeitar o intervalo configurado entre
