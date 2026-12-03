@@ -63,3 +63,16 @@ async def test_post_validation_rejects_same_target_still_pending(env, monkeypatc
     assert await env.m.finalize_run(run) is False
     assert env.state.active() is None
     assert env.state.history()[0]["status"] == "failed"
+
+
+async def test_failed_run_still_reports_discovered_pending_updates(env):
+    run = {
+        "updates_detected": [
+            {"id": "update.test", "category": "HACS_SOFTWARE", "target": "2", "selected": True},
+            {"id": "update.done", "category": "APP", "target": "3", "selected": True},
+        ],
+        "updates_completed": [
+            {"id": "update.done", "category": "APP", "target": "3", "selected": True},
+        ],
+    }
+    assert env.m.pending_updates(run) == [run["updates_detected"][0]]
