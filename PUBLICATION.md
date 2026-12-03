@@ -1,6 +1,20 @@
-# Publicação — Smart House Update Manager 0.1.3
+# Publicação — Smart House Update Manager 0.1.15
 
 ## Release atual
+
+- Tag: https://github.com/aoliveira07/smart-house-update-manager/tree/v0.1.15
+- Commit: `ac59e8652351266bcba2e580186146a08807cc89`
+- Imagem: `ghcr.io/aoliveira07/smart-house-update-manager:0.1.15`
+- Workflow de testes: https://github.com/aoliveira07/smart-house-update-manager/actions/runs/47226846823
+- Workflow de build/publicação: https://github.com/aoliveira07/smart-house-update-manager/actions/runs/47226846818
+- 80 testes passaram localmente; os workflows de testes e build/publicação concluíram com sucesso.
+
+Esta versão consulta `marketplace/info` e `auth/current_user` para comprovar o estado
+do aviso para a identidade usada pelo App. O painel não expõe tokens, não aceita o
+aviso automaticamente e só adia um item HACS quando o Home Assistant retorna
+`warning_accepted=false` para esse usuário.
+
+## Histórico — 0.1.3
 
 - Tag: https://github.com/aoliveira07/smart-house-update-manager/tree/v0.1.3
 - Commit: `d12d31e4d569663f8b252309b7605e5310c487b6`
