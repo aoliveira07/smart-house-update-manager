@@ -61,8 +61,15 @@ MARKETPLACE_BRIDGE_CONFIG = {
 
 
 class HomeAssistant:
-    def __init__(self, session, token, base="http://supervisor/core"):
-        self.session, self.token, self.base = session, token, base
+    def __init__(self, session, supervisor_token, base="http://supervisor/core", admin_token=""):
+        self.session, self.supervisor_token, self.base = session, supervisor_token, base
+        self.admin_token = (admin_token or "").strip()
+        self.token = self.admin_token or self.supervisor_token
+
+    def set_admin_token(self, admin_token):
+        """Switch HA API calls without changing the Supervisor API client."""
+        self.admin_token = (admin_token or "").strip()
+        self.token = self.admin_token or self.supervisor_token
 
     async def request(self, method, path, body=None, timeout=30):
         try:

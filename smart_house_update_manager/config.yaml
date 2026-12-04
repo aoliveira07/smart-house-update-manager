@@ -1,6 +1,6 @@
 name: Smart House Update Manager
 url: https://github.com/aoliveira07/smart-house-update-manager/tree/main/smart_house_update_manager
-version: 0.1.17
+version: 0.1.18
 slug: smart_house_update_manager
 description: Maintenance, verified backups and safe daily host reboot
 arch:
@@ -19,6 +19,7 @@ panel_icon: mdi:home-sync
 panel_title: Update Manager
 options:
   enabled: true
+  admin_token: ""
   maintenance_time: 04:00
   timezone: auto
   daily_host_reboot:
@@ -53,6 +54,7 @@ options:
     max_attempts: 3
 schema:
   enabled: bool
+  admin_token: password
   maintenance_time: str
   timezone: str
   daily_host_reboot:

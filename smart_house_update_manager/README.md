@@ -5,13 +5,18 @@
 Home Assistant App para atualizar Apps, software/HACS, Core e OS com backup prévio,
 histórico persistente, validação e reboot preventivo diário independente.
 
-Versão 0.1.16 para homologação. Use `dry_run: true` antes de iniciar pela primeira vez.
+Versão 0.1.18 para homologação. Use `dry_run: true` antes de iniciar pela primeira vez.
 Não desative as automações existentes até concluir os testes reais.
 
-A versão 0.1.16 consulta o estado do Marketplace para diagnóstico, mas executa
-instalações HACS/Marketplace através de uma única script nativa, sem usuário.
-Isso permite que o aceite explícito feito uma vez pelo administrador seja usado
-por automações, sem aceitar o aviso automaticamente e sem expor tokens.
+A versão 0.1.18 permite configurar opcionalmente `admin_token` nas opções do App.
+Quando preenchido, as chamadas do Home Assistant (incluindo Marketplace, HACS e
+entidades `update.*`) usam esse token administrativo; o token do Supervisor continua
+separado para as operações próprias do Supervisor. O token não aparece no painel nem
+no histórico de execuções.
+
+Sem `admin_token`, o App mantém o comportamento anterior: consulta o Marketplace
+com a identidade do Supervisor e pode ter itens HACS adiados quando o aceite dessa
+identidade não estiver registrado.
 
 A versão 0.1.15 também reconhece entidades HACS que não registram explicitamente a
 origem no entity registry, desde que exponham o contrato completo de release e update.

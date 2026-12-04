@@ -6,7 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 DEFAULTS = {
-    "enabled": True, "maintenance_time": "04:00", "timezone": "auto",
+    "enabled": True, "admin_token": "", "maintenance_time": "04:00", "timezone": "auto",
     "daily_host_reboot": {"enabled": True, "time": "05:30",
                           "retry_interval_minutes": 5, "max_wait_minutes": 120,
                           "force": False},
@@ -19,6 +19,27 @@ DEFAULTS = {
     "dry_run": False, "update_timeout_minutes": 120, "health_timeout_minutes": 15,
     "recovery": {"retry_interval_minutes": 5, "max_attempts": 3},
 }
+
+SECRET_OPTION_KEYS = {"admin_token"}
+REDACTED_SECRET = "__SHUM_SECRET_CONFIGURED__"
+
+
+def without_secrets(options):
+    """Return options safe to persist in the run history/state database."""
+    result = copy.deepcopy(options)
+    for key in SECRET_OPTION_KEYS:
+        if key in result:
+            result[key] = ""
+    return result
+
+
+def public_options(options):
+    """Return options safe for the Ingress API without exposing credentials."""
+    result = without_secrets(options)
+    for key in SECRET_OPTION_KEYS:
+        if options.get(key):
+            result[key] = REDACTED_SECRET
+    return result
 
 
 def validate(raw):

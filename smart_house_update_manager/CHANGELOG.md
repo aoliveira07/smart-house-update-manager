@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18 — 2026-12-04
+
+- Adiciona `admin_token` opcional para que as chamadas do Home Assistant,
+  Marketplace e HACS usem uma identidade administrativa explicitamente configurada.
+- Mantém o token do Supervisor separado para operações obrigatórias da API do Supervisor.
+- Não expõe o token no Ingress nem o persiste no histórico de execuções.
+
 ## 0.1.17 — 2026-12-04
 
 - Renderiza a versão real do App no selo do Ingress, evitando que uma instalação atualizada continue exibindo 0.1.15.

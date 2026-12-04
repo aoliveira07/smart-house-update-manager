@@ -9,6 +9,7 @@ import copy
 import time
 import uuid
 from .backup import poll_backup
+from .config import without_secrets
 from .discovery import discover
 from .health import health, validate_update
 from .homeassistant import is_hacs_marketplace_warning
@@ -54,7 +55,7 @@ class Manager:
             run = {"run_id": uuid.uuid4().hex, "started_at": stamp(), "status": "running",
                    "current_step": "discovery", "dry_run": dry or self.config["dry_run"],
                    "source": "dry_run" if dry else source, "timezone": timezone,
-                   "options": copy.deepcopy(self.config), "updates_detected": [],
+                   "options": without_secrets(self.config), "updates_detected": [],
                    "updates_completed": [], "updates_failed": [], "updates_deferred": [], "errors": [],
                    "backup_status": "not_needed", "backup_job_id": None,
                    "core_target": None, "os_target": None, "os_reboot_required": False,

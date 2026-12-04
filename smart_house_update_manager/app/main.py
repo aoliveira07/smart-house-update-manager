@@ -22,10 +22,12 @@ async def serve():
     process_lock = open("/data/process.lock", "a+")
     fcntl.flock(process_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     state = State("/data/state.sqlite3")
-    token = os.environ["SUPERVISOR_TOKEN"]
+    supervisor_token = os.environ["SUPERVISOR_TOKEN"]
+    options = load()
     async with aiohttp.ClientSession() as session:
-        sup, ha = Supervisor(session, token), HomeAssistant(session, token)
-        manager = Manager(state, sup, ha, load())
+        sup = Supervisor(session, supervisor_token)
+        ha = HomeAssistant(session, supervisor_token, admin_token=options.get("admin_token", ""))
+        manager = Manager(state, sup, ha, options)
         reboot = Reboot(manager)
         detected_zone = state.get("timezone", "UTC")
 

@@ -20,6 +20,12 @@ async def test_hacs_install_uses_bounded_ack_timeout(env):
     assert env.ha.marketplace_bridge_configured
 
 
+async def test_run_history_does_not_persist_admin_token(env):
+    env.m.config["admin_token"] = "admin-secret"
+    await env.m.start()
+    assert env.state.active()["options"]["admin_token"] == ""
+
+
 async def test_hacs_downloaded_target_waiting_for_restart_is_success(env):
     add_update(env, "HACS_SOFTWARE")
     env.ha.stage_hacs = True

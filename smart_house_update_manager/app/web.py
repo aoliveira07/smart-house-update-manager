@@ -3,7 +3,7 @@ import secrets
 from pathlib import Path
 from aiohttp import web
 from . import __version__
-from .config import validate
+from .config import REDACTED_SECRET, public_options, validate
 from .discovery import discover
 from .scheduler import local_now, next_time, reschedule_date
 from .state import Busy
@@ -51,7 +51,7 @@ def create_app(manager, reboot, zone):
                 "message": "Não foi possível consultar o estado do Marketplace",
             }
         return web.json_response({"csrf": csrf, "active": manager.state.active(),
-            "config": manager.config, "timezone": zone(), "history": history,
+            "config": public_options(manager.config), "timezone": zone(), "history": history,
             "events": manager.state.events(), "reboot": manager.state.get("reboot", {}),
             "marketplace": marketplace,
             "reboot_history": manager.state.get("reboot_history", []),
@@ -86,7 +86,10 @@ def create_app(manager, reboot, zone):
         return web.json_response({"accepted": True}, status=202)
 
     async def options(request):
-        new = validate(await request.json())
+        raw = await request.json()
+        if raw.get("admin_token") == REDACTED_SECRET:
+            raw["admin_token"] = manager.config.get("admin_token", "")
+        new = validate(raw)
         async with manager.mutex:
             if manager.state.active() or manager.state.get("reboot", {}).get("status") in ("waiting", "requested"):
                 raise Busy("Aguarde a execução atual antes de alterar configurações")
@@ -100,6 +103,7 @@ def create_app(manager, reboot, zone):
             # Persist in Supervisor, so its options editor and this panel cannot diverge.
             await manager.sup.post("/addons/self/options", {"options": new})
             manager.config = new
+            manager.ha.set_admin_token(new.get("admin_token", ""))
             manager.state.put_many({"maintenance_date": maintenance_date, "reboot_date": reboot_date})
         return web.json_response({"saved": True})
 

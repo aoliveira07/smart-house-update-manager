@@ -78,6 +78,22 @@ async def test_csrf_and_confirmation_required(env):
         await action.handler(Request())
 
 
+@pytest.mark.asyncio
+async def test_status_redacts_admin_token(env):
+    env.m.config["admin_token"] = "admin-secret"
+    app = create_app(env.m, env.r, lambda: "UTC")
+    class Transport:
+        def get_extra_info(self, name, default=None):
+            return ("172.30.32.2", 5555) if name == "peername" else default
+    request = make_mocked_request("GET", "/api/status", app=app, transport=Transport())
+    route = next(r for r in app.router.routes() if r.method == "GET" and r.resource.canonical == "/api/status")
+    response = await app.middlewares[0](request, route.handler)
+    import json
+    payload = json.loads(response.text)
+    assert payload["config"]["admin_token"] == "__SHUM_SECRET_CONFIGURED__"
+    assert "admin-secret" not in response.text
+
+
 @pytest.mark.parametrize("raw", [{"daily_host_reboot": {"force": True}}, {"updates": {"unknown": True}},
                                  {"maintenance_time": "25:00"}, {"backup": {"timeout_minutes": 0}},
                                  {"enabled": "true"}])

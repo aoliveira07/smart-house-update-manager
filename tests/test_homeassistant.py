@@ -94,6 +94,13 @@ async def test_successful_empty_post_response_is_accepted():
     assert await ha.request("POST", "services/update/install", {}) == {}
 
 
+def test_admin_token_is_preferred_and_can_fall_back_to_supervisor():
+    ha = HomeAssistant(EmptySession(), "supervisor-token", admin_token="admin-token")
+    assert ha.token == "admin-token"
+    ha.set_admin_token("")
+    assert ha.token == "supervisor-token"
+
+
 @pytest.mark.asyncio
 async def test_marketplace_info_reports_the_app_identity_without_token():
     ha = HomeAssistant(WebSocketSession(), "token")
