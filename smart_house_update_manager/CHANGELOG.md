@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 — 2026-12-04
+
+- Renderiza a versão real do App no selo do Ingress, evitando que uma instalação atualizada continue exibindo 0.1.15.
+
 ## 0.1.16 — 2026-12-04
 
 - Corrige as atualizações do Marketplace/HACS após o aceite do administrador.

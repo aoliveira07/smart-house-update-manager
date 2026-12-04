@@ -2,6 +2,7 @@
 import secrets
 from pathlib import Path
 from aiohttp import web
+from . import __version__
 from .config import validate
 from .discovery import discover
 from .scheduler import local_now, next_time, reschedule_date
@@ -33,7 +34,8 @@ def create_app(manager, reboot, zone):
     app = web.Application(middlewares=[guard], client_max_size=32768)
 
     async def index(request):
-        return web.Response(text=(ROOT / "templates/index.html").read_text(encoding="utf-8"), content_type="text/html")
+        html = (ROOT / "templates/index.html").read_text(encoding="utf-8")
+        return web.Response(text=html.replace("%%SHUM_VERSION%%", __version__), content_type="text/html")
 
     async def status(request):
         now = local_now(zone())
