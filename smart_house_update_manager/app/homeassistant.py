@@ -143,6 +143,8 @@ class HomeAssistant:
         return {
             "warning_accepted": info.get("warning_accepted"),
             "version": info.get("version"),
+            # Mode label only; never expose the token itself.
+            "identity_mode": "admin_token" if self.admin_token else "supervisor_token",
             # Never return the user id or token to the Ingress UI.
             "user_name": user.get("name"),
             "is_admin": user.get("is_admin"),
@@ -175,6 +177,14 @@ class HomeAssistant:
         if attrs.get("supported_features", 0) & 2:
             payload["version"] = update["target"]
         if update.get("category") == "HACS_SOFTWARE":
+            # A script created with an admin token does not impersonate the
+            # user that created it. With an admin token, call update.install
+            # directly so Home Assistant evaluates the service call with that
+            # token's user context and Marketplace consent.
+            if self.admin_token:
+                return await self.request("POST", "services/update/install", payload, timeout)
+            # Without an admin token, retain the userless bridge as a fallback
+            # for instances where a real user already accepted the warning.
             await self.ensure_marketplace_bridge()
             return await self.request(
                 "POST",

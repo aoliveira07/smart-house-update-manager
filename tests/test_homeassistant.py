@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from app.homeassistant import (
@@ -48,6 +49,20 @@ class ConfigSession:
         self.calls.append((method, url, kwargs.get("json")))
         if method == "GET":
             return ConfigResponse(404, "not found")
+        return ConfigResponse(200, "")
+
+
+class InstallSession:
+    def __init__(self):
+        self.calls = []
+
+    def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs))
+        if method == "GET" and url.endswith("/api/states/update.test"):
+            return ConfigResponse(200, json.dumps({
+                "state": "on",
+                "attributes": {"latest_version": "2", "supported_features": 2},
+            }))
         return ConfigResponse(200, "")
 
 
@@ -107,6 +122,7 @@ async def test_marketplace_info_reports_the_app_identity_without_token():
     assert await ha.marketplace_info() == {
         "warning_accepted": False,
         "version": "2026.12.0",
+        "identity_mode": "supervisor_token",
         "user_name": "Supervisor",
         "is_admin": True,
         "is_owner": False,
@@ -123,3 +139,15 @@ async def test_marketplace_bridge_is_created_once_for_userless_install():
     assert url.endswith(f"/api/config/script/config/{MARKETPLACE_BRIDGE_ID}")
     assert body["alias"] == MARKETPLACE_BRIDGE_ALIAS
     assert body["sequence"]
+
+
+@pytest.mark.asyncio
+async def test_admin_token_hacs_install_uses_direct_service_without_bridge():
+    session = InstallSession()
+    ha = HomeAssistant(session, "supervisor-token", admin_token="admin-token")
+    await ha.install({"id": "update.test", "target": "2", "category": "HACS_SOFTWARE"}, 60)
+    assert session.calls[1][0] == "POST"
+    assert session.calls[1][1].endswith("/api/services/update/install")
+    assert session.calls[1][2]["headers"]["Authorization"] == "Bearer admin-token"
+    assert session.calls[1][2]["json"] == {"entity_id": "update.test", "version": "2"}
+    assert not any("config/script/config" in call[1] for call in session.calls)

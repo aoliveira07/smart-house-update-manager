@@ -115,14 +115,13 @@ class Manager:
         return False
 
     async def marketplace_gate(self, run, update):
-        """Read Marketplace diagnostics before using the userless bridge.
+        """Read Marketplace diagnostics before the HACS mutation.
 
-        A direct service call is evaluated as the Supervisor user and cannot
-        see an acceptance made by the administrator.  The actual HACS request
-        therefore goes through SHUM's native script bridge, which Home
-        Assistant evaluates without a user.  If nobody has accepted the
-        warning yet, the bridge call still fails safely and the existing
-        per-item deferral path records the real error.
+        With ``admin_token`` the mutation is sent directly through
+        ``update.install`` so Home Assistant evaluates it with the admin
+        token's user context. A script created by that user cannot impersonate
+        its creator, so the native script bridge is only a fallback when no
+        admin token is configured.
         """
         if update.get("category") != "HACS_SOFTWARE":
             return True
@@ -135,10 +134,15 @@ class Manager:
         run["marketplace"] = copy.deepcopy(info)
         if info.get("warning_accepted") is False:
             user = info.get("user_name") or "usuário do canal de automação"
+            route = (
+                "chamada direta com admin_token"
+                if self.ha.admin_token
+                else "bridge nativa sem usuário"
+            )
             self.journal.log(
                 run["run_id"], "HACS_SOFTWARE",
-                f"Aceite não registrado para {user}; usando bridge nativa sem usuário "
-                "e aguardando a resposta real do Marketplace",
+                f"Aceite não registrado para {user}; rota HACS: {route}; "
+                "aguardando a resposta real do Marketplace",
             )
         return True
 

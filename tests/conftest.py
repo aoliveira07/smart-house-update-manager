@@ -78,6 +78,7 @@ class FakeSupervisor:
 class FakeHA:
     def __init__(self):
         self.entities, self.entries, self.calls = [], {}, []
+        self.admin_token = ""
         self.install_timeouts = []
         self.stage_hacs = False
         self.hacs_uncertain = False

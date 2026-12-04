@@ -5,14 +5,15 @@
 Home Assistant App para atualizar Apps, software/HACS, Core e OS com backup prévio,
 histórico persistente, validação e reboot preventivo diário independente.
 
-Versão 0.1.18 para homologação. Use `dry_run: true` antes de iniciar pela primeira vez.
+Versão 0.1.19 para homologação. Use `dry_run: true` antes de iniciar pela primeira vez.
 Não desative as automações existentes até concluir os testes reais.
 
-A versão 0.1.18 permite configurar opcionalmente `admin_token` nas opções do App.
+A versão 0.1.19 permite configurar opcionalmente `admin_token` nas opções do App.
 Quando preenchido, as chamadas do Home Assistant (incluindo Marketplace, HACS e
-entidades `update.*`) usam esse token administrativo; o token do Supervisor continua
-separado para as operações próprias do Supervisor. O token não aparece no painel nem
-no histórico de execuções.
+entidades `update.*`) usam esse token administrativo; para HACS o App chama
+`update.install` diretamente com a identidade do usuário do token. O token do
+Supervisor continua separado para as operações próprias do Supervisor. O token não
+aparece no painel nem no histórico de execuções.
 
 Sem `admin_token`, o App mantém o comportamento anterior: consulta o Marketplace
 com a identidade do Supervisor e pode ter itens HACS adiados quando o aceite dessa
@@ -30,8 +31,9 @@ de qualquer nova tentativa segura.
 Quando o Marketplace recusa a instalação porque nenhum usuário aceitou o aviso,
 o App registra a causa, adia somente o item HACS e continua os demais updates
 independentes sem repetir instalações. A aceitação inicial continua sendo uma
-intervenção explícita no Home Assistant; depois dela, a script nativa permite o
-fluxo automático.
+intervenção explícita no Home Assistant. Sem `admin_token`, a script nativa pode
+ser usada como fallback sem usuário quando a instância já tiver um aceite válido;
+essa script nunca impersona o usuário que a criou.
 
 O painel usa Ingress e é restrito aos administradores do Home Assistant. Não há
 porta publicada na rede local. Firmware fica manual por padrão e UNKNOWN nunca é

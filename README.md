@@ -1,6 +1,6 @@
 # Smart House Update Manager — SH-005
 
-Entrega de código, versão **0.1.8**, para homologação em Home Assistant OS.
+Entrega de código, versão **0.1.19**, para homologação em Home Assistant OS.
 Centraliza manutenção às 04:00 e reboot diário às 05:30, ambos configuráveis.
 O reboot ocorre mesmo sem atualizações, respeitando jobs críticos e o modo Dry Run.
 

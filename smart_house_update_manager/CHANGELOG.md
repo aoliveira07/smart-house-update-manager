@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.19 — 2026-12-04
+
+- Corrige a rota HACS quando `admin_token` está configurado: a chamada usa
+  diretamente `update.install` com a identidade do usuário administrativo.
+- Não trata mais uma script criada pelo admin como impersonação; a script nativa
+  permanece somente como fallback sem usuário quando não há token administrativo.
+- Expõe no painel apenas o modo da identidade usada (`admin_token` ou
+  `supervisor_token`), sem revelar credenciais.
+
 ## 0.1.18 — 2026-12-04
 
 - Adiciona `admin_token` opcional para que as chamadas do Home Assistant,

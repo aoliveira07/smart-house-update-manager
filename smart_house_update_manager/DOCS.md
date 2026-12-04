@@ -69,13 +69,13 @@ precisa expor a capacidade INSTALL.
 Não há suporte universal a integrações sem entidade update ou sem ação install.
 
 No Home Assistant 2026.11+, o Marketplace registra o aviso de comunidade por usuário.
-O App consulta `marketplace/info` apenas para diagnóstico, mas não usa o usuário
-`Supervisor` como prova de consentimento. Para instalar software do Marketplace,
-o SHUM cria uma única script nativa `script.smart_house_update_manager_marketplace_update`
-e chama essa script com a entidade e a versão alvo. Scripts executam sem usuário;
-assim, o aceite explícito feito uma vez por um administrador libera as atualizações
-automáticas sem novos cliques. O App nunca chama `marketplace/warning/accept`
-automaticamente e não recria as automações legadas removidas pelo operador.
+O App consulta `marketplace/info` apenas para diagnóstico. Com `admin_token`, a
+instalação HACS chama diretamente `update.install`, usando o contexto do usuário
+administrativo associado ao token. Sem esse token, o SHUM cria uma única script
+nativa `script.smart_house_update_manager_marketplace_update` como fallback sem usuário;
+uma script não herda o usuário que a criou. O App nunca chama
+`marketplace/warning/accept` automaticamente e não recria as automações legadas
+removidas pelo operador.
 
 ## Execução e retomada
 
