@@ -114,7 +114,15 @@ class Manager:
         return False
 
     async def marketplace_gate(self, run, update):
-        """Read the Marketplace gate before sending a HACS update request."""
+        """Read Marketplace diagnostics before using the userless bridge.
+
+        A direct service call is evaluated as the Supervisor user and cannot
+        see an acceptance made by the administrator.  The actual HACS request
+        therefore goes through SHUM's native script bridge, which Home
+        Assistant evaluates without a user.  If nobody has accepted the
+        warning yet, the bridge call still fails safely and the existing
+        per-item deferral path records the real error.
+        """
         if update.get("category") != "HACS_SOFTWARE":
             return True
         try:
@@ -124,29 +132,14 @@ class Manager:
             # diagnostic must not be treated as proof of a pending warning.
             return True
         run["marketplace"] = copy.deepcopy(info)
-        if info.get("warning_accepted") is not False:
-            return True
-        user = info.get("user_name") or "usuário do canal de automação"
-        reason = ("Marketplace não aceitou o aviso para o usuário do SHUM "
-                  f"({user}); o aceite é por usuário e o App não o aceita automaticamente")
-        deferred = {**update, "result": "deferred", "reason": reason}
-        run["updates_failed"].append(deferred)
-        run.setdefault("updates_deferred", []).append(deferred)
-        run["hacs_blocker"] = {
-            "type": "marketplace_warning",
-            "update_id": update["id"],
-            "user_name": info.get("user_name"),
-            "warning_accepted": False,
-        }
-        run["deferred_reason"] = reason
-        self.journal.log(run["run_id"], "HACS_SOFTWARE", reason)
-        run["index"] += 1
-        run["operation"] = None
-        run["current_step"] = "updates"
-        self.state.save(run)
-        self.journal.log(run["run_id"], "HACS_SOFTWARE",
-                         "deferred item; continuing with remaining updates")
-        return False
+        if info.get("warning_accepted") is False:
+            user = info.get("user_name") or "usuário do canal de automação"
+            self.journal.log(
+                run["run_id"], "HACS_SOFTWARE",
+                f"Aceite não registrado para {user}; usando bridge nativa sem usuário "
+                "e aguardando a resposta real do Marketplace",
+            )
+        return True
 
     def recovery_config(self, run):
         values = run.get("options", {}).get("recovery", {})
@@ -565,7 +558,11 @@ class Manager:
                     deferred = {**op["update"], "result": "deferred", "reason": reason}
                     run["updates_failed"].append(deferred)
                     run.setdefault("updates_deferred", []).append(deferred)
-                    run["hacs_blocker"] = {"type": "marketplace_warning", "update_id": op["update"]["id"]}
+                    run["hacs_blocker"] = {
+                        "type": "marketplace_warning",
+                        "update_id": op["update"]["id"],
+                        "user_name": (run.get("marketplace") or {}).get("user_name"),
+                    }
                     run["deferred_reason"] = reason
                     self.journal.log(run["run_id"], "HACS_SOFTWARE", reason)
                     # A Marketplace warning is a safe, per-item precondition

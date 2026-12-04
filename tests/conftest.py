@@ -84,6 +84,7 @@ class FakeHA:
         self.hacs_uncertain_without_mutation = False
         self.hacs_marketplace_warning = False
         self.marketplace_warning_accepted = True
+        self.marketplace_bridge_configured = False
         self.online = True
 
     async def request(self, method, path, body=None, timeout=30):
@@ -111,11 +112,16 @@ class FakeHA:
             "is_owner": False,
         }
 
+    async def ensure_marketplace_bridge(self):
+        self.marketplace_bridge_configured = True
+
     async def install(self, update, timeout):
         self.calls.append(("install", update["id"]))
         self.install_timeouts.append(timeout)
+        if update.get("category") == "HACS_SOFTWARE":
+            await self.ensure_marketplace_bridge()
         entity = next(e for e in self.entities if e["entity_id"] == update["id"])
-        if self.hacs_marketplace_warning:
+        if self.hacs_marketplace_warning or not self.marketplace_warning_accepted:
             raise APIError(500, True, {
                 "message": "Open the Marketplace and read the warning first, installing and updating work once it is accepted"
             })

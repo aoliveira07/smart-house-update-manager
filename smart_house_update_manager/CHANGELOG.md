@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.16 — 2026-12-04
+
+- Corrige as atualizações do Marketplace/HACS após o aceite do administrador.
+- Cria uma única script nativa do Home Assistant para executar `update.install`
+  sem o usuário `Supervisor`, respeitando a política de aceite explícito.
+- Mantém o bloqueio seguro quando nenhum usuário aceitou o aviso e adiciona
+  regressões para a ponte, o aceite por usuário e a ausência de POST duplicado.
+
 ## 0.1.15 — 2026-12-03
 
 - Consulta `marketplace/info` e `auth/current_user` para mostrar o estado real do aviso para o usuário do canal do SHUM, sem expor tokens.

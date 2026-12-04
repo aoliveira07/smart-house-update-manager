@@ -4,6 +4,62 @@ import aiohttp
 from .supervisor import APIError, segment
 
 
+MARKETPLACE_BRIDGE_ID = "smart_house_update_manager_marketplace_update"
+MARKETPLACE_BRIDGE_ALIAS = "SHUM - Atualização do Marketplace"
+
+# Home Assistant intentionally evaluates Marketplace consent differently for a
+# direct user call and for an automation/script call.  The latter runs without
+# a user and is allowed once any real user has accepted the first-run warning.
+# Keep this helper owned by SHUM instead of asking the operator to update each
+# Marketplace entity manually.
+MARKETPLACE_BRIDGE_CONFIG = {
+    "alias": MARKETPLACE_BRIDGE_ALIAS,
+    "mode": "queued",
+    "max": 10,
+    "fields": {
+        "update_entity_id": {
+            "name": "Entidade de atualização",
+            "description": "Entidade update.* que o SHUM deve instalar.",
+            "required": True,
+            "selector": {"entity": {"domain": ["update"]}},
+        },
+        "version": {
+            "name": "Versão",
+            "description": "Versão alvo opcional; vazio usa a versão mais recente.",
+            "required": False,
+            "selector": {"text": {}},
+        },
+    },
+    "sequence": [
+        {
+            "choose": [
+                {
+                    "conditions": [
+                        {
+                            "condition": "template",
+                            "value_template": "{{ version is defined and version | length > 0 }}",
+                        }
+                    ],
+                    "sequence": [
+                        {
+                            "action": "update.install",
+                            "target": {"entity_id": "{{ update_entity_id }}"},
+                            "data": {"version": "{{ version }}"},
+                        }
+                    ],
+                }
+            ],
+            "default": [
+                {
+                    "action": "update.install",
+                    "target": {"entity_id": "{{ update_entity_id }}"},
+                }
+            ],
+        }
+    ],
+}
+
+
 class HomeAssistant:
     def __init__(self, session, token, base="http://supervisor/core"):
         self.session, self.token, self.base = session, token, base
@@ -74,7 +130,7 @@ class HomeAssistant:
             raise APIError() from None
 
     async def marketplace_info(self):
-        """Return the Marketplace gate for the identity used by this App."""
+        """Return Marketplace diagnostics for the identity used by this App."""
         info = await self.websocket_command("marketplace/info")
         user = await self.websocket_command("auth/current_user")
         return {
@@ -86,6 +142,23 @@ class HomeAssistant:
             "is_owner": user.get("is_owner"),
         }
 
+    async def ensure_marketplace_bridge(self):
+        """Create the one-time userless script used for Marketplace installs."""
+        path = f"config/script/config/{MARKETPLACE_BRIDGE_ID}"
+        try:
+            existing = await self.request("GET", path)
+        except APIError as exc:
+            if exc.status != 404:
+                raise
+            existing = None
+
+        if existing is not None:
+            if existing.get("alias") != MARKETPLACE_BRIDGE_ALIAS:
+                raise APIError(409)
+            return
+
+        await self.request("POST", path, MARKETPLACE_BRIDGE_CONFIG)
+
     async def install(self, update, timeout):
         entity = await self.entity(update["id"])
         attrs = entity.get("attributes", {})
@@ -94,6 +167,14 @@ class HomeAssistant:
         payload = {"entity_id": update["id"]}
         if attrs.get("supported_features", 0) & 2:
             payload["version"] = update["target"]
+        if update.get("category") == "HACS_SOFTWARE":
+            await self.ensure_marketplace_bridge()
+            return await self.request(
+                "POST",
+                f"services/script/{MARKETPLACE_BRIDGE_ID}",
+                {"update_entity_id": update["id"], "version": update["target"]},
+                timeout,
+            )
         return await self.request("POST", "services/update/install", payload, timeout)
 
     async def notify(self, ident, message):

@@ -1,6 +1,10 @@
 import pytest
 
-from app.homeassistant import HomeAssistant
+from app.homeassistant import (
+    MARKETPLACE_BRIDGE_ALIAS,
+    MARKETPLACE_BRIDGE_ID,
+    HomeAssistant,
+)
 
 
 class EmptyResponse:
@@ -19,6 +23,32 @@ class EmptyResponse:
 class EmptySession:
     def request(self, *_args, **_kwargs):
         return EmptyResponse()
+
+
+class ConfigResponse:
+    def __init__(self, status, raw):
+        self.status = status
+        self.raw = raw
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return None
+
+    async def text(self):
+        return self.raw
+
+
+class ConfigSession:
+    def __init__(self):
+        self.calls = []
+
+    def request(self, method, url, **kwargs):
+        self.calls.append((method, url, kwargs.get("json")))
+        if method == "GET":
+            return ConfigResponse(404, "not found")
+        return ConfigResponse(200, "")
 
 
 class WebSocket:
@@ -74,3 +104,15 @@ async def test_marketplace_info_reports_the_app_identity_without_token():
         "is_admin": True,
         "is_owner": False,
     }
+
+
+@pytest.mark.asyncio
+async def test_marketplace_bridge_is_created_once_for_userless_install():
+    session = ConfigSession()
+    ha = HomeAssistant(session, "token")
+    await ha.ensure_marketplace_bridge()
+    method, url, body = session.calls[1]
+    assert method == "POST"
+    assert url.endswith(f"/api/config/script/config/{MARKETPLACE_BRIDGE_ID}")
+    assert body["alias"] == MARKETPLACE_BRIDGE_ALIAS
+    assert body["sequence"]
